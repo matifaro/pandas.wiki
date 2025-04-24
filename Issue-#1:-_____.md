@@ -1,10 +1,10 @@
 # Issue - 
 
-## Issue description & Requirements
+## The issue
 
 aaaaaaaa
 
-## Changes to the source code files
+## Requirements
 
 aaaaaaaa
 
@@ -12,3 +12,14 @@ aaaaaaaa
 
 aaaaaaaa
 
+## Source code files
+
+aaaaaaaa
+
+## Fix source code
+
+aaaaaaaa
+
+## Submit the fix
+
+aaaaaaaa
