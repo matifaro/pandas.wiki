@@ -1,10 +1,10 @@
 # Issue - no warning with invalid pd.set_option('display.max_colwidth')
 
-## Issue description & Requirements
+## The issue
 
 aaaaaaaa
 
-## Changes to the source code files
+## Requirements
 
 aaaaaaaa
 
@@ -12,3 +12,14 @@ aaaaaaaa
 
 aaaaaaaa
 
+## Source code files
+
+aaaaaaaa
+
+## Fix source code
+
+aaaaaaaa
+
+## Submit the fix
+
+aaaaaaaa
