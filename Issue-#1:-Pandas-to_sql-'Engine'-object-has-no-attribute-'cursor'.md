@@ -3,6 +3,7 @@
 ## The issue
 
 The issue `Pandas to_sql 'Engine' object has no attribute 'cursor'` can be found in https://github.com/pandas-dev/pandas/issues/60684.
+
 When using `pandas.to_sql()` with a SQLAlchemy engine, a runtime error occurs: 'Engine' object has no attribute cursor, since it assumes that the `con` parameter is a DBAPI connection, with a .cursor() method. While passing an Engine, we must first get a proper connection, as it does not have that attribute.
 
 ## Requirements
@@ -18,7 +19,7 @@ The following files are involved in the issue:
 * `pandas/io/sql/_sql.py` - Backend of the SQL I/O subsystem
 * `pandas/tests/io/sql/test_sql.py` - Contains tests for `to_sql()`
 
-`
+```
 def to_sql(
     self,
     name: str,
@@ -31,7 +32,7 @@ def to_sql(
     dtype=None,
     method=None,
 ) -> None:
-`
+```
 
 ## Design of the fix
 
