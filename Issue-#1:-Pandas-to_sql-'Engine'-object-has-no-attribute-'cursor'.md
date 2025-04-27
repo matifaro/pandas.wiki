@@ -18,19 +18,46 @@ The following files are involved in the issue:
 * `pandas/io/sql.py` - Contains `to_sql()` and database handling code
 * `pandas/tests/io/test_sql.py` - Contains tests for `to_sql()`
 
-```
+```Python
 def to_sql(
-    self,
+    frame,
     name: str,
     con,
     schema: str | None = None,
-    if_exists: str = "fail",
+    if_exists: Literal["fail", "replace", "append", "delete_rows"] = "fail",
     index: bool = True,
-    index_label=None,
-    chunksize=None,
-    dtype=None,
-    method=None,
-) -> None:
+    index_label: IndexLabel | None = None,
+    chunksize: int | None = None,
+    dtype: DtypeArg | None = None,
+    method: Literal["multi"] | Callable | None = None,
+    engine: str = "auto",
+    **engine_kwargs,
+) -> int | None:
+
+    if if_exists not in ("fail", "replace", "append", "delete_rows"):
+        raise ValueError(f"'{if_exists}' is not valid for if_exists")
+
+    if isinstance(frame, Series):
+        frame = frame.to_frame()
+    elif not isinstance(frame, DataFrame):
+        raise NotImplementedError(
+            "'frame' argument should be either a Series or a DataFrame"
+        )
+
+    with pandasSQL_builder(con, schema=schema, need_transaction=True) as pandas_sql:
+        return pandas_sql.to_sql(
+            frame,
+            name,
+            if_exists=if_exists,
+            index=index,
+            index_label=index_label,
+            schema=schema,
+            chunksize=chunksize,
+            dtype=dtype,
+            method=method,
+            engine=engine,
+            **engine_kwargs,
+        )
 ```
 
 ## Design of the fix
@@ -46,6 +73,8 @@ In order to make the fix work as naturally as possible, we planned to minimize u
 ![Class Diagram](https://github.com/user-attachments/assets/4471febf-b42f-4aef-8e7e-344d8fe75c7b)
 
 ## Fix source code
+
+In our fix, we detect if con has a `.connect()` method but not a `.cursor()` method and, if so, we automatically call `con = con.connect()` before proceeding.
 
 ```Python
 def to_sql(
@@ -92,6 +121,24 @@ def to_sql(
             **engine_kwargs,
         )
 
+```
+
+With this fix, we ensure compatibility with SQLAlchemy engines without impacting other connection types.
+
+Test for the new code with the fix:
+
+```Python
+
+def test_to_sql_sqlalchemy_engine():
+    engine = create_engine('sqlite:///:memory:')
+    test_table_name = 'test_table'
+    test_df = pd.DataFrame({
+        'id': [1, 2, 3],
+        'name': ['Alice', 'Bob', 'Charlie']
+    })
+    test_df.to_sql(test_table_name, con=engine, if_exists='replace', index=False)
+    result = pd.read_sql_table(test_table_name, con=engine)
+    pd.testing.assert_frame_equal(test_df, result)
 ```
 
 ## Submit the fix
