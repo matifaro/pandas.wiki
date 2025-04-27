@@ -16,8 +16,7 @@ Developers use `DataFrama.to_sql()` to upload large DataFrames to a database. It
 
 The following files are involved in the issue:
 * `pandas/io/sql.py` - Contains `to_sql()` and database handling code
-* `pandas/io/sql/_sql.py` - Backend of the SQL I/O subsystem
-* `pandas/tests/io/sql/test_sql.py` - Contains tests for `to_sql()`
+* `pandas/tests/io/test_sql.py` - Contains tests for `to_sql()`
 
 ```
 def to_sql(
@@ -44,9 +43,56 @@ Because this issue stems from the common confusion between SQLAlchemy Engine and
 
 In order to make the fix work as naturally as possible, we planned to minimize user impact, having the function intelligently detect the type of the con parameter without requiring the user to change their code.
 
+![Class Diagram](https://github.com/user-attachments/assets/4471febf-b42f-4aef-8e7e-344d8fe75c7b)
+
 ## Fix source code
 
-aaaaaaaa
+```Python
+def to_sql(
+    frame,
+    name: str,
+    con,
+    schema: str | None = None,
+    if_exists: Literal["fail", "replace", "append", "delete_rows"] = "fail",
+    index: bool = True,
+    index_label: IndexLabel | None = None,
+    chunksize: int | None = None,
+    dtype: DtypeArg | None = None,
+    method: Literal["multi"] | Callable | None = None,
+    engine: str = "auto",
+    **engine_kwargs,
+) -> int | None:
+
+    if hasattr(con, "connect") and not hasattr(con, "cursor"):
+        con = con.connect()
+
+
+    if if_exists not in ("fail", "replace", "append", "delete_rows"):
+        raise ValueError(f"'{if_exists}' is not valid for if_exists")
+
+    if isinstance(frame, Series):
+        frame = frame.to_frame()
+    elif not isinstance(frame, DataFrame):
+        raise NotImplementedError(
+            "'frame' argument should be either a Series or a DataFrame"
+        )
+
+    with pandasSQL_builder(con, schema=schema, need_transaction=True) as pandas_sql:
+        return pandas_sql.to_sql(
+            frame,
+            name,
+            if_exists=if_exists,
+            index=index,
+            index_label=index_label,
+            schema=schema,
+            chunksize=chunksize,
+            dtype=dtype,
+            method=method,
+            engine=engine,
+            **engine_kwargs,
+        )
+
+```
 
 ## Submit the fix
 
