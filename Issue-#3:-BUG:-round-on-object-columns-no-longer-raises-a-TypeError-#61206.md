@@ -63,9 +63,26 @@ def round(self, decimals: int = 0, *args, **kwargs) -> Series:
 Since the bug was classified as regression, we aim to restore the previous behavior and throw a TypeError when trying to round an "object", however the old error message "loop of ufunc does not support argument 0 of type float which has no callable rint method" resulted from calling a different round method than the one currently in use, that introduced the bug. Since the new one is still the correct one (delegates round to BlockManager), simulating the previous message makes little sence, and we will instead provide a cleared error message.
 
 ## Fix source code
-
-aaaaaaaa
-
+Round method with an added type check:  
+`pandas/core/series.py`  
+```python
+def round(self, decimals: int = 0, *args, **kwargs) -> Series:
+    if self.dtype.kind == "O":
+        raise TypeError(f"Cannot round Series with dtype {self.dtype}")
+    nv.validate_round(args, kwargs)
+    new_mgr = self._mgr.round(decimals=decimals)
+    return self._constructor_from_mgr(new_mgr, axes=new_mgr.axes).__finalize__(
+        self, method="round"
+    )
+```
+Test for the expected error:  
+`pandas/tests/series/methods/test_round.py` 
+```python
+def test_round_object_typeerror(self):
+    df = pd.DataFrame({"a": ["foo", 1.23]})
+    with pytest.raises(TypeError):
+        df["a"].round()
+```
 ## Submit the fix
 
 aaaaaaaa
