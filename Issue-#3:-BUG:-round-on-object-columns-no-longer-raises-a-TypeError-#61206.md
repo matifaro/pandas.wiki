@@ -37,23 +37,25 @@ The round functionality is implemented across these core modules:
 - pandas/core/frame.py: implements DataFrame.round(), delegating per-column.
 - pandas/core/internals/blocks.py: BlockManager and Block-level round() behavior.
 
-#### Code Fragments:
+### Code Fragments:
 Old:
 ```python
-nv.validate_round(args, kwargs)
-result = self._values.round(decimals)
-result = self._constructor(result, index=self.index, copy=False).__finalize__(
-      self, method="round"
-)
+def round(self, decimals: int = 0, *args, **kwargs) -> Series:
+      nv.validate_round(args, kwargs)
+      result = self._values.round(decimals)
+      result = self._constructor(result, index=self.index, copy=False).__finalize__(
+            self, method="round"
+      )
 return result
 ```
 Current Code:
 ```python
-nv.validate_round(args, kwargs)
-new_mgr = self._mgr.round(decimals=decimals, using_cow=using_copy_on_write())
-return self._constructor_from_mgr(new_mgr, axes=new_mgr.axes).__finalize__(
-      self, method="round"
-)
+def round(self, decimals: int = 0, *args, **kwargs) -> Series:
+      nv.validate_round(args, kwargs)
+      new_mgr = self._mgr.round(decimals=decimals, using_cow=using_copy_on_write())
+      return self._constructor_from_mgr(new_mgr, axes=new_mgr.axes).__finalize__(
+            self, method="round"
+      )
 ```
 
 ## Design of the fix
