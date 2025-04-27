@@ -20,6 +20,9 @@ The source files modified on this issue were:
    - errors/__init__.py - create class InvalidValueArgument
 - Changing the function
    - io/formats/format.py - changing function _make_fixed_width to raise exception
+- Testing
+   - tests/io/formats/test_format.py - adding test to new conditions
+   - tests/io/formats/test_errors.py - adding test to new exception
 
 ## Fix source code
 
