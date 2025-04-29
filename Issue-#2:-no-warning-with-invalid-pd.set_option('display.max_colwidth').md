@@ -1,12 +1,62 @@
 # Issue - no warning with invalid pd.set_option('display.max_colwidth')
 
 ## The issue
+ 
+When users set `display.max_colwidth` to 3 or less, pandas silently ignores the setting (no truncation occurs) and emits no warning—even though the ellipsis (`"..."`) alone occupies three characters—leading to confusion and a lack of feedback that the option is ineffective. In the following code snippet we can see a reproduction of this issue:
 
-aaaaaaaa
+```python
+import numpy as np
+import pandas as pd
+
+df = pd.DataFrame([
+    ['foo', 'bar', 'bim', 'uncomfortably long string'],
+    ['horse', 'cow', 'banana', 'apple']
+])
+
+# No truncation at all, despite setting to 2
+pd.set_option('display.max_colwidth', 2)
+print(df)
+#            0    1       2                          3
+# 0        foo  bar     bim  uncomfortably long string
+# 1      horse  cow  banana                      apple
+
+# Truncation only begins at 6 (ellipsis + 3 chars)
+pd.set_option('display.max_colwidth', 6)
+print(df)
+#           0    1      2      3
+# 0       foo  bar    bim  un...
+# 1     horse  cow  ba...  apple
+```  
+*Note*: Setting to 2 or 3 produces exactly the same output as the default.
+
+
+**Problem Description**  
+- **Silent failure**: Values of `max_colwidth` below 4 are accepted but have no effect on how strings are displayed.  
+- **No warning or error**: Users receive zero feedback that their configuration is invalid or ineffective.  
+- **Undocumented lower bound**: The documentation does not specify that meaningful values must be ≥ 4 (to accommodate the three-character ellipsis).
+
+The **root cause** lies in the fact that pandas configuration machinery uses a simple validator (`is_instance_factory([type(None), int])`) that checks only the type (i.e., “is it an `int` or `None`?”) and does **not** enforce any minimum value. As a result, out-of-range integers (including 0, negative values, or values less than the ellipsis length) pass validation and are applied without error or warning.
 
 ## Requirements
 
-aaaaaaaa
+Here are the key requirements to fully address and close this issue:
+
+- **Enforce a meaningful minimum value**  
+  – Update the validator for `display.max_colwidth` so that it only accepts integers > 4, since the three-character ellipsis alone consumes three slots. 
+- **Emit a warning for too‐small values**  
+  – In the validator if the `value is not None and value < 4`, it raises a `ValueError` whenever someone sets an ineffective width.  
+- **Register the improved option**  
+  – In `pandas/_config/config_init.py`, call `cf.register_option` for `"display.max_colwidth"` with:  
+  ```python
+  validator=validate_max_colwidth,         # ensures < 4
+  ```  
+- **Documentation update**  
+  – Amend the `max_colwidth` docstring and user‐facing docs to clearly state that values below 4 will not meaningfully truncate output (and that the ellipsis itself is three characters long).  
+- **Comprehensive tests**  
+  – Add unit tests to verify:  
+  – Ensure invalid types (e.g. strings) still raise the appropriate `TypeError` or `ValidationError`.  
+- **Backward‐compatibility & cleanup**  
+  – Confirm that existing behavior for `None` (no limit) and large integer values remains unchanged, and remove any vestigial validators or callbacks that are now superseded.
 
 ## Design of the fix
 
@@ -17,64 +67,67 @@ aaaaaaaa
 The source files modified on this issue were:
 
 - Creating the exception:
-   - errors/__init__.py - create class InvalidValueArgument
+   - pandas/_config/config.py - create function validate_max_colwidth
 - Changing the function
-   - io/formats/format.py - changing function _make_fixed_width to raise exception
+   - pandas/core/config_init.py - adapt validator to a more restrictive one (the new function)
+```python
+cf.register_option(
+        "max_colwidth",
+        50,
+        max_colwidth_doc,
+        validator=is_nonnegative_int,
+    )
+```
 - Testing
-   - tests/io/formats/test_format.py - adding test to new conditions
-   - tests/io/formats/test_errors.py - adding test to new exception
+   - tests/io/formats/test_format.py - changing test in function test_max_colwidth_negative_int_raises to new condition
+```python
+    def test_max_colwidth_negative_int_raises(self):
+        # Deprecation enforced from:
+        # https://github.com/pandas-dev/pandas/issues/31532
+        with pytest.raises(
+            ValueError, match="Value must be a nonnegative integer or None"
+        ):
+            with option_context("display.max_colwidth", -1):
+                pass
+```
 
 ## Fix source code
 
-We start by creating the new exception that will catch the situation we want to mitigate.
+We start by creating the new validator in the file `pandas/_config/config.py` that will catch the situation we want to mitigate.
 
+```python
+def validate_max_colwidth(x: int | None) -> int | None:
+    if x is not None and x < 4:
+        raise ValueError("Value must be bigger than 3")
+    return x
 ```
-class InvalidValueArgument(ValueError):
-    """
-    Exception raised by an argument with the right type but an invalid value.
-    Please read the documentation to better understanding of the range of the argument.
-    """
+
+Now we can adapt the configuration of this function in the file `pandas/core/config_init.py` to catch the exception.
+
+```python
+cf.register_option(
+        "max_colwidth",
+        50,
+        max_colwidth_doc,
+        validator=validate_max_colwidth,
+    )
 ```
 
-Now we can adapt the function to catch the exception.
+To ensure that everything is working properly we need to update the test files to this new condition. We update the function `test_max_colwidth_negative_int_raises` in the file `tests/io/formats/test_format.py`.
 
-```
-def _make_fixed_width(
-    strings: list[str],
-    justify: str = "right",
-    minimum: int | None = None,
-    adj: printing._TextAdjustment | None = None,
-) -> list[str]:
-    if len(strings) == 0 or justify == "all":
-        return strings
-
-    if adj is None:
-        adjustment = printing.get_adjustment()
-    else:
-        adjustment = adj
-
-    max_len = max(adjustment.len(x) for x in strings)
-
-    if minimum is not None:
-        max_len = max(minimum, max_len)
-
-    conf_max = get_option("display.max_colwidth")
-    if conf_max < 4:
-        raise InvalidValueArgument
-    if conf_max is not None and max_len > conf_max:
-        max_len = conf_max
-
-    def just(x: str) -> str:
-        if conf_max is not None:
-            if (conf_max > 3) & (adjustment.len(x) > max_len):
-                x = x[: max_len - 3] + "..."
-        return x
-
-    strings = [just(x) for x in strings]
-    result = adjustment.justify(strings, max_len, mode=justify)
-    return result
+```python
+    def test_max_colwidth_negative_int_raises(self):
+        # Deprecation enforced from:
+        # https://github.com/pandas-dev/pandas/issues/31532
+        with pytest.raises(
+            ValueError, match="Value must be bigger than 3"
+        ):
+            with option_context("display.max_colwidth", -1):
+                pass
+            with option_context("display.max_colwidth", 3):
+                pass
 ```
 
 ## Submit the fix
 
-aaaaaaaa
+Currently we haven't submitted this fix yet given that we are still waiting on a response from the head of the collaborators.
