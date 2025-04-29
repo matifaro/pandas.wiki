@@ -60,7 +60,50 @@ Here are the key requirements to fully address and close this issue:
 
 ## Design of the fix
 
-aaaaaaaa
+1. **New validator**  
+   In **`pandas/_config/config.py`**, add:
+   ```python
+   def validate_max_colwidth(x: int | None) -> int | None:
+       """
+       Allow None or any integer ≥ 4; raise ValueError if x < 4.
+       """
+       if x is not None and x < 4:
+           raise ValueError("Value must be bigger than 3")
+       return x
+   ```
+
+2. **Hook up the validator**  
+   In **`pandas/core/config_init.py`**, replace the old `is_nonnegative_int` validator for `display.max_colwidth` with our new one:
+   ```diff
+   - cf.register_option(
+   -     "display.max_colwidth",
+   -     50,
+   -     max_colwidth_doc,
+   -     validator=is_nonnegative_int,
+   - )
+   + from pandas._config.config import validate_max_colwidth
+   +
+   + cf.register_option(
+   +     "display.max_colwidth",
+   +     50,
+   +     max_colwidth_doc,
+   +     validator=validate_max_colwidth,
+   + )
+   ```
+
+3. **Update the unit test**  
+   In **`tests/io/formats/test_format.py`**, extend `test_max_colwidth_negative_int_raises` so it also fails for values below 4:
+   ```python
+   def test_max_colwidth_negative_int_raises(self):
+       with pytest.raises(ValueError, match="Value must be bigger than 3"):
+           with option_context("display.max_colwidth", -1):
+               pass
+       with pytest.raises(ValueError, match="Value must be bigger than 3"):
+           with option_context("display.max_colwidth", 3):
+               pass
+   ```
+
+With these three changes, any attempt to set `display.max_colwidth` to 3 or less will immediately raise the intended `ValueError`, closing out the issue as designed.
 
 ## Source code files
 
