@@ -1,4 +1,5 @@
 # Issue - Multiarray searchsorted fails
+Issue [#14833](https://github.com/pandas-dev/pandas/issues/14833) was opened in Dec 8, 2016 by Anaphory.
 
 ## The issue
 
