@@ -83,10 +83,10 @@ This repository is licensed under the same terms as the upstream [[pandas projec
 
 ---
 
-### 👥 Maintainers
+### 👥 Maintainers and Self-Assessment
 
 This fork is maintained for academic purposes by:
 
-* [[@matifaro](https://github.com/matifaro)](https://github.com/matifaro)
-* [[@claudmoreira](https://github.com/claudmoreira)](https://github.com/claudmoreira)
-* [[@isabelmoutinho](https://github.com/isabelmoutinho)](https://github.com/isabelmoutinho)
+* Cláudia Moreira (202107100) [[@claudmoreira]](https://github.com/claudmoreira) - 33%
+* Isabel Moutinho (202108767) [[@isabelmoutinho]](https://github.com/isabelmoutinho) - 33%
+* Matilde Faro (202108853) [[@matifaro]](https://github.com/matifaro) - 33%
