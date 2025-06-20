@@ -7,6 +7,16 @@ This repository is a **custom fork** of the official [[pandas](https://github.co
 
 ---
 
+## 👥 Maintainers and Self-Assessment
+
+This fork is maintained for academic purposes by:
+
+* Cláudia Moreira (202107100) [[@claudmoreira]](https://github.com/claudmoreira) - 33%
+* Isabel Moutinho (202108767) [[@isabelmoutinho]](https://github.com/isabelmoutinho) - 33%
+* Matilde Faro (202108853) [[@matifaro]](https://github.com/matifaro) - 33%
+
+---
+
 ## 🎯 Project Goals
 
 This fork is used to:
@@ -80,13 +90,3 @@ This repository is licensed under the same terms as the upstream [[pandas projec
 * [[Contributing to pandas](https://pandas.pydata.org/docs/dev/development/contributing.html)](https://pandas.pydata.org/docs/dev/development/contributing.html)
 * [[Cython Documentation](https://cython.readthedocs.io/)](https://cython.readthedocs.io/)
 * [[Upstream pandas GitHub Repository](https://github.com/pandas-dev/pandas)](https://github.com/pandas-dev/pandas)
-
----
-
-### 👥 Maintainers and Self-Assessment
-
-This fork is maintained for academic purposes by:
-
-* Cláudia Moreira (202107100) [[@claudmoreira]](https://github.com/claudmoreira) - 33%
-* Isabel Moutinho (202108767) [[@isabelmoutinho]](https://github.com/isabelmoutinho) - 33%
-* Matilde Faro (202108853) [[@matifaro]](https://github.com/matifaro) - 33%
